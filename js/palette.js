@@ -128,6 +128,11 @@
       "</div></form></div>" +
       '<div class="roles" role="radiogroup" aria-label="Cor em edição"></div>' +
       '<div data-linked-host></div>' +
+      '<div class="strip-wrap">' +
+      '<div class="swatch-strip" data-strip></div>' +
+      '<div class="swatch-strip" data-strip-linked hidden></div>' +
+      '<p class="copy-toast" data-toast hidden aria-live="polite"></p>' +
+      "</div>" +
       '<p class="hint" data-hint></p>' +
       '<ul class="rules" data-rules></ul>' +
       '<p class="sr-only" aria-live="polite" data-status></p>';
@@ -149,6 +154,10 @@
     var hintNode = rootEl.querySelector("[data-hint]");
     var statusNode = rootEl.querySelector("[data-status]");
     var rolesEl = rootEl.querySelector(".roles");
+    var stripEl = rootEl.querySelector("[data-strip]");
+    var linkedStripEl = rootEl.querySelector("[data-strip-linked]");
+    var toastEl = rootEl.querySelector("[data-toast]");
+    var companionColors = function () { return null; };
     var schemesEl = rootEl.querySelector(".schemes");
     var rulesEl = rootEl.querySelector("[data-rules]");
     var linkedHost = rootEl.querySelector("[data-linked-host]");
@@ -217,6 +226,12 @@
       var button = event.target.closest("[data-role]");
       if (!button) return;
       selectRole(button.dataset.role);
+    });
+
+    rootEl.querySelector(".strip-wrap").addEventListener("click", function (event) {
+      var swatch = event.target.closest(".swatch");
+      if (!swatch || !swatch.dataset.hex) return;
+      copyHexNow(swatch.dataset.hex);
     });
 
     rolesEl.addEventListener("keydown", function (event) {
@@ -482,6 +497,7 @@
       );
 
       paintRoleButtons(roleButtons, colors, external ? null : selected);
+      paintStrip();
 
       setField(fields.hex, C.hsvToHex(current));
       var rgbNow = C.hsvToRgb(current.h, current.s, current.v);
@@ -594,7 +610,7 @@
         var ghost = huePoint(marker.h, mid);
         ctx.beginPath();
         ctx.arc(ghost.x, ghost.y, 4, 0, Math.PI * 2);
-        ctx.fillStyle = marker.id === "principal" ? "#ffffff" : "#e3b15a";
+        ctx.fillStyle = "#ffffff";
         ctx.fill();
       });
 
@@ -785,6 +801,65 @@
       commit(activeRole(), { h: current.h, s: sat, v: sv.v });
     }
 
+    var toastTimer = 0;
+
+    function showToast(message) {
+      toastEl.textContent = message;
+      toastEl.hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () {
+        toastEl.hidden = true;
+      }, 1600);
+    }
+
+    function copyHexNow(text) {
+      writeClipboard(text).then(function (ok) {
+        if (!ok) {
+          statusNode.textContent = "Não foi possível copiar.";
+          showToast("Não foi possível copiar");
+          return;
+        }
+        statusNode.textContent = "Cor copiada.";
+        showToast("Copiado " + text);
+      });
+    }
+
+    function fillStrip(container, list, palette, stacked) {
+      container.classList.toggle("is-rows", stacked);
+      if (container.childElementCount !== list.length) {
+        container.innerHTML = "";
+        list.forEach(function () {
+          var button = document.createElement("button");
+          button.type = "button";
+          button.className = "swatch";
+          var hex = document.createElement("span");
+          hex.className = "swatch-hex";
+          button.appendChild(hex);
+          container.appendChild(button);
+        });
+      }
+      var buttons = container.children;
+      list.forEach(function (swatch, index) {
+        var color = palette[swatch.id];
+        var button = buttons[index];
+        if (!color || !button) return;
+        var hex = C.hsvToHex(color);
+        button.dataset.hex = hex;
+        button.style.background = C.hsvToCss(color.h, color.s, color.v);
+        button.style.color = inkOn(color);
+        button.querySelector(".swatch-hex").textContent = hex;
+        button.setAttribute("aria-label", swatch.label + ", " + hex);
+      });
+    }
+
+    function paintStrip() {
+      var suggestion = mode === "sugestao";
+      fillStrip(stripEl, currentSwatches(), colors, !suggestion);
+      var extra = suggestion ? companionColors() : null;
+      linkedStripEl.hidden = !extra;
+      if (extra) fillStrip(linkedStripEl, ROLES, extra, false);
+    }
+
     function copyText(text, button) {
       writeClipboard(text).then(function (ok) {
         if (!ok) {
@@ -845,6 +920,10 @@
       linkedHost: function () {
         return linkedHost;
       },
+      setCompanion: function (fn) {
+        companionColors = typeof fn === "function" ? fn : function () { return null; };
+        render();
+      },
       showExternal: function (next) {
         external = next;
         pointerSV = null;
@@ -889,11 +968,11 @@
 
   function inkOn(hsv) {
     var light = luminance(C.hsvToRgb(hsv.h, hsv.s, hsv.v));
-    return light > 0.45 ? "#14201a" : "#f7faf8";
+    return light > 0.45 ? "#000000" : "#ffffff";
   }
 
   function labelColor(hsv) {
-    var bg = { r: 42, g: 49, b: 44 };
+    var bg = { r: 0, g: 0, b: 0 };
     var value = hsv.v;
     var guard = 0;
     while (contrast(C.hsvToRgb(hsv.h, hsv.s, value), bg) < 3 && value < 0.7 && guard < 10) {
@@ -1038,7 +1117,7 @@ function capturePointer(canvas, event) {
     if (Math.abs(delta) < 2) return;
     var steps = Math.max(8, Math.round(Math.abs(delta) / 8));
     var radius = WHEEL.inner - 16;
-    ctx.fillStyle = "#e3b15a";
+    ctx.fillStyle = "rgba(255,255,255,.85)";
     for (var i = 0; i <= steps; i++) {
       var point = huePoint(fromHue + (delta * i) / steps, radius);
       ctx.beginPath();

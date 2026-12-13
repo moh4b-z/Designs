@@ -1,12 +1,12 @@
 :root {
-  --bg: #101411;
-  --card: #1a201c;
-  --card-2: #222924;
-  --text: #edf3ee;
-  --muted: #9aa89f;
-  --gold: #e3b15a;
-  --blue: #2f6bff;
-  --line: rgba(237, 243, 238, 0.08);
+  --bg: #000000;
+  --card: #000000;
+  --card-2: #111111;
+  --text: #ffffff;
+  --muted: #a3a3a3;
+  --gold: #ffffff;
+  --blue: #ffffff;
+  --line: rgba(255, 255, 255, 0.16);
   --sans: "Outfit", "Segoe UI", sans-serif;
   --serif: "Fraunces", Georgia, serif;
   color-scheme: dark;
@@ -23,17 +23,14 @@ body {
   font-size: 16px;
   line-height: 1.45;
   color: var(--text);
-  background:
-    radial-gradient(880px 420px at -10% -20%, rgba(47, 107, 255, 0.16), transparent 55%),
-    radial-gradient(720px 380px at 110% -10%, rgba(227, 177, 90, 0.12), transparent 48%),
-    var(--bg);
+  background: var(--bg);
 }
 
 button, input, a { font: inherit; color: inherit; }
 
 button { cursor: pointer; }
 
-::selection { background: var(--blue); color: white; }
+::selection { background: #ffffff; color: #000000; }
 
 :focus-visible {
   outline: 2px solid var(--gold);
@@ -45,8 +42,8 @@ button { cursor: pointer; }
   left: 16px;
   top: 12px;
   transform: translateY(-140%);
-  background: white;
-  color: #101411;
+  background: #ffffff;
+  color: #000000;
   padding: 8px 12px;
   border-radius: 8px;
   z-index: 5;
@@ -90,8 +87,8 @@ button { cursor: pointer; }
 }
 
 .nav-btn[aria-current="page"] {
-  background: var(--card-2);
-  color: var(--text);
+  background: #ffffff;
+  color: #000000;
 }
 
 .feature-lead {

@@ -40,6 +40,9 @@
 
       linked.setOnSelect(pushView);
       linked.setOnRefresh(pushView);
+      base.setCompanion(function () {
+        return linked.getColors();
+      });
       base.setOnLeaveExternal(function () {
         linked.clearSelection();
       });

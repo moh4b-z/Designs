@@ -1,11 +1,10 @@
 .palette-stack { display: grid; gap: 22px; }
 
 .palette {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent 90px), var(--card);
+  background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 22px;
+  border-radius: 0;
   padding: 22px 22px 18px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.24);
 }
 
 .linked-block {
@@ -72,7 +71,7 @@
   width: 42px;
   height: 24px;
   border-radius: 999px;
-  background: #3c4740;
+  background: #2a2a2a;
   position: relative;
 }
 
@@ -89,7 +88,10 @@
   transition: transform 0.15s ease;
 }
 
-.switch[aria-checked="true"] .switch-knob { transform: translateX(18px); }
+.switch[aria-checked="true"] .switch-knob {
+  transform: translateX(18px);
+  background: #000000;
+}
 
 .switch-copy { display: grid; line-height: 1.15; }
 
@@ -187,8 +189,8 @@
 
 .field input {
   width: 100%;
-  background: #101512;
-  border: 1px solid rgba(237, 243, 238, 0.12);
+  background: #000000;
+  border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 10px;
   padding: 10px 12px;
   font-variant-numeric: tabular-nums;
@@ -199,7 +201,7 @@
   border-color: var(--gold);
 }
 
-.field input.is-invalid { border-color: #ff8d7a; }
+.field input.is-invalid { border-color: #ffffff; }
 
 .trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 
@@ -211,8 +213,8 @@
   flex: 0 0 44px;
   width: 44px;
   border-radius: 10px;
-  border: 1px solid rgba(237, 243, 238, 0.12);
-  background: #101512;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: #000000;
   color: var(--text);
   display: grid;
   place-items: center;
@@ -240,8 +242,8 @@
   gap: 8px;
   border-radius: 10px;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  background: #1c2420;
-  color: #e7eeea;
+  background: #000000;
+  color: #ffffff;
   padding: 8px 12px;
   font-weight: 600;
   font-size: 14px;
@@ -250,9 +252,9 @@
 .scheme-btn svg { display: block; flex: 0 0 auto; }
 
 .scheme-btn.is-selected {
-  background: #f4f7f5;
-  color: #14201a;
-  border-color: #f4f7f5;
+  background: #ffffff;
+  color: #000000;
+  border-color: #ffffff;
 }
 
 .roles {
@@ -270,13 +272,79 @@
 .role-btn {
   border-radius: 8px;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  background: #2a312c;
+  background: #000000;
   padding: 12px 8px;
   font-weight: 600;
   line-height: 1.25;
 }
 
-.role-btn:hover:not(.is-selected) { background: #343d38; }
+.role-btn:hover:not(.is-selected) { background: #161616; }
+
+.strip-wrap {
+  position: relative;
+  margin-top: 16px;
+}
+
+.swatch-strip {
+  display: flex;
+  min-height: 168px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.swatch-strip + .swatch-strip { margin-top: 10px; }
+
+.swatch-strip[hidden] { display: none; }
+
+.swatch-strip.is-rows {
+  flex-direction: column;
+  min-height: 0;
+}
+
+.swatch-strip.is-rows .swatch {
+  flex: 0 0 auto;
+  width: 100%;
+  min-height: 58px;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 0 18px;
+}
+
+.swatch {
+  flex: 1 1 0;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 14px 6px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.swatch-hex {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.copy-toast {
+  position: absolute;
+  left: 50%;
+  top: 14px;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #000000;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+  pointer-events: none;
+}
+
+.copy-toast[hidden] { display: none; }
 
 .hint {
   margin: 14px auto 4px;
@@ -317,6 +385,9 @@
   .picker-row { grid-template-columns: 1fr; }
   .roles:not(.is-stacked) { grid-template-columns: 1fr 1fr; }
   .roles.is-stacked .role-btn { padding: 10px 4px; font-size: 12px; }
+  .swatch-strip:not(.is-rows) { min-height: 132px; overflow-x: auto; }
+  .swatch-strip:not(.is-rows) .swatch { min-width: 76px; }
+  .swatch-hex { font-size: 11px; }
   .scheme-btn { font-size: 13px; padding: 7px 10px; }
   .switch { width: 100%; }
   .switch-mini { width: auto; }
