@@ -18,11 +18,57 @@
     black: { x: 284, y: 268 }
   };
   var DEFAULT_PRINCIPAL = { h: 104, s: 0.86, v: 0.78 };
+  var SCHEME_ICONS = {
+    mono: '<circle cx="8" cy="3.2" r="1.35"/><circle cx="8" cy="8" r="1.35"/><circle cx="8" cy="12.8" r="1.35"/>',
+    analogas: '<circle cx="3" cy="11.2" r="1.35"/><circle cx="8" cy="4.2" r="1.35"/><circle cx="13" cy="11.2" r="1.35"/>',
+    complementar: '<circle cx="8" cy="3" r="1.45"/><circle cx="8" cy="13" r="1.45"/>',
+    dividida: '<circle cx="8" cy="3" r="1.35"/><circle cx="3.4" cy="12.6" r="1.35"/><circle cx="12.6" cy="12.6" r="1.35"/>',
+    triangulo: '<circle cx="8" cy="2.8" r="1.3"/><circle cx="3" cy="12.8" r="1.3"/><circle cx="13" cy="12.8" r="1.3"/><path d="M8 4.4 4.2 11.6h7.6Z" fill="none" stroke="currentColor" stroke-width="1"/>',
+    retangulo: '<circle cx="3.2" cy="4.2" r="1.25"/><circle cx="12.8" cy="4.2" r="1.25"/><circle cx="3.2" cy="11.8" r="1.25"/><circle cx="12.8" cy="11.8" r="1.25"/>',
+    quadrado: '<circle cx="4.6" cy="4.6" r="1.25"/><circle cx="11.4" cy="4.6" r="1.25"/><circle cx="4.6" cy="11.4" r="1.25"/><circle cx="11.4" cy="11.4" r="1.25"/>',
+    sugestao: '<path d="M8 1.6 9.1 6.2 13.8 8 9.1 9.8 8 14.4 6.9 9.8 2.2 8 6.9 6.2Z"/>'
+  };
+  var SCHEME_RULES = {
+    sugestao: [
+      "Destaque — tira 137,5° do matiz e deixa o brilho em 95%. A saturação permanece.",
+      "Claro — tira 61,8% da saturação (fica com 38,2%) e deixa o brilho em 81%. O matiz permanece.",
+      "Escuro — multiplica o brilho por 0,382. Matiz e saturação permanecem."
+    ],
+    mono: [
+      "Só a versão clara e a escura da mesma matiz.",
+      "Clara fica com 38,2% da saturação e brilho em 81%. Escura multiplica o brilho por 0,382."
+    ],
+    analogas: [
+      "Duas matizes vizinhas: 30° a menos e 30° a mais que a principal.",
+      "Cada uma, inclusive a principal, aparece com a cor, a clara e a escura — nove botões."
+    ],
+    complementar: [
+      "A oposta fica a 180° da principal.",
+      "A principal e a oposta aparecem com a cor, a clara e a escura."
+    ],
+    dividida: [
+      "No lugar das vizinhas da principal, entram as vizinhas da cor oposta: 150° e 210°.",
+      "A oposta em si fica de fora. Cada matiz aparece com a cor, a clara e a escura."
+    ],
+    triangulo: [
+      "As outras duas pontas do triângulo ficam a 120° e a 240°.",
+      "Cada ponta aparece com a cor, a clara e a escura."
+    ],
+    retangulo: [
+      "Quatro matizes em retângulo: a principal, 60°, 180° e 240°.",
+      "Cada uma aparece com a cor, a clara e a escura — doze botões."
+    ],
+    quadrado: [
+      "Quatro matizes em quadrado: a principal, 90°, 180° e 270°.",
+      "Cada uma aparece com a cor, a clara e a escura — doze botões."
+    ]
+  };
 
   function createFullPalette(container, options) {
     var opts = options || {};
     var title = opts.title || "Paleta";
     var selected = "principal";
+    var mode = "sugestao";
     var auto = opts.auto !== false;
     var colors = C.derive(opts.principal || DEFAULT_PRINCIPAL);
     var onChange = function () {};
@@ -44,6 +90,7 @@
       '<span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>' +
       '<span class="switch-copy"><span class="switch-label">Alteração automática</span><span class="switch-state"></span></span>' +
       "</button></header>" +
+      '<div class="schemes" role="radiogroup" aria-label="Padrão da paleta"></div>' +
       '<div class="picker-row">' +
       '<div class="picker-col">' +
       '<div class="stage">' +
@@ -82,11 +129,7 @@
       '<div class="roles" role="radiogroup" aria-label="Cor em edição"></div>' +
       '<div data-linked-host></div>' +
       '<p class="hint" data-hint></p>' +
-      '<ul class="rules">' +
-      "<li><strong>Destaque</strong> — tira 137,5° do matiz e deixa o brilho em 95%. A saturação permanece.</li>" +
-      "<li><strong>Claro</strong> — tira 61,8% da saturação (fica com 38,2%) e deixa o brilho em 81%. O matiz permanece.</li>" +
-      "<li><strong>Escuro</strong> — multiplica o brilho por 0,382. Matiz e saturação permanecem.</li>" +
-      "</ul>" +
+      '<ul class="rules" data-rules></ul>' +
       '<p class="sr-only" aria-live="polite" data-status></p>';
 
     container.appendChild(rootEl);
@@ -106,6 +149,8 @@
     var hintNode = rootEl.querySelector("[data-hint]");
     var statusNode = rootEl.querySelector("[data-status]");
     var rolesEl = rootEl.querySelector(".roles");
+    var schemesEl = rootEl.querySelector(".schemes");
+    var rulesEl = rootEl.querySelector("[data-rules]");
     var linkedHost = rootEl.querySelector("[data-linked-host]");
     var copyHexBtn = rootEl.querySelector(".copy-hex");
     var fields = {
@@ -118,17 +163,43 @@
       v: rootEl.querySelector('[data-field="v"]')
     };
     var roleButtons = {};
+    var schemeButtons = {};
 
-    ROLES.forEach(function (role) {
+    C.schemeList().forEach(function (scheme) {
       var button = document.createElement("button");
       button.type = "button";
-      button.className = "role-btn";
-      button.dataset.role = role.id;
+      button.className = "scheme-btn";
+      button.dataset.scheme = scheme.id;
       button.setAttribute("role", "radio");
-      button.textContent = role.label;
-      rolesEl.appendChild(button);
-      roleButtons[role.id] = button;
+      button.innerHTML =
+        '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor">' +
+        (SCHEME_ICONS[scheme.id] || "") +
+        "</svg><span></span>";
+      button.querySelector("span").textContent = scheme.label;
+      schemesEl.appendChild(button);
+      schemeButtons[scheme.id] = button;
     });
+
+    schemesEl.addEventListener("click", function (event) {
+      var button = event.target.closest("[data-scheme]");
+      if (!button) return;
+      setMode(button.dataset.scheme);
+    });
+
+    schemesEl.addEventListener("keydown", function (event) {
+      var list = C.schemeList();
+      var index = list.findIndex(function (scheme) { return scheme.id === mode; });
+      var next = index;
+      if (event.key === "ArrowRight" || event.key === "ArrowDown") next = (index + 1) % list.length;
+      else if (event.key === "ArrowLeft" || event.key === "ArrowUp") next = (index - 1 + list.length) % list.length;
+      else return;
+      event.preventDefault();
+      setMode(list[next].id);
+      schemeButtons[list[next].id].focus();
+    });
+
+    rebuildRoles();
+    writeRules();
 
     var wheel = fitCanvas(wheelCanvas);
     var tri = fitCanvas(triCanvas);
@@ -136,7 +207,7 @@
 
     switchBtn.addEventListener("click", function () {
       auto = !auto;
-      if (auto) colors = C.derive(colors.principal);
+      if (auto) colors = buildColors(colors.principal);
       pointerSV = null;
       render();
       emit();
@@ -149,14 +220,16 @@
     });
 
     rolesEl.addEventListener("keydown", function (event) {
-      var index = ROLES.findIndex(function (role) { return role.id === selected; });
+      var list = currentSwatches();
+      var index = list.findIndex(function (role) { return role.id === selected; });
+      if (index < 0) index = 0;
       var next = index;
-      if (event.key === "ArrowRight" || event.key === "ArrowDown") next = (index + 1) % ROLES.length;
-      else if (event.key === "ArrowLeft" || event.key === "ArrowUp") next = (index - 1 + ROLES.length) % ROLES.length;
+      if (event.key === "ArrowRight" || event.key === "ArrowDown") next = (index + 1) % list.length;
+      else if (event.key === "ArrowLeft" || event.key === "ArrowUp") next = (index - 1 + list.length) % list.length;
       else return;
       event.preventDefault();
-      selectRole(ROLES[next].id);
-      roleButtons[ROLES[next].id].focus();
+      selectRole(list[next].id);
+      roleButtons[list[next].id].focus();
     });
 
     copyHexBtn.addEventListener("click", function () {
@@ -240,10 +313,19 @@
       var next = C.normalize(hsv);
       if (!auto || role === "principal") {
         colors[role] = next;
-        if (auto && role === "principal") colors = C.derive(colors.principal);
+        if (auto && role === "principal") colors = buildColors(colors.principal);
         return;
       }
-      colors = C.derive(C.invert(role, next, colors.principal));
+      if (mode === "sugestao") {
+        colors = C.derive(C.invert(role, next, colors.principal));
+        return;
+      }
+      var swatch = C.schemeSwatch(mode, role);
+      if (!swatch) {
+        colors[role] = next;
+        return;
+      }
+      colors = buildColors(C.invertScheme(swatch, next, colors.principal));
     }
 
     function emit() {
@@ -252,19 +334,103 @@
 
     function setPrincipal(hsv) {
       var principal = C.normalize(hsv);
-      if (auto) colors = C.derive(principal);
-      else colors = {
-        principal: principal,
-        destaque: colors.destaque,
-        claro: colors.claro,
-        escuro: colors.escuro
-      };
+      if (auto) colors = buildColors(principal);
+      else colors.principal = principal;
       scheduleRender();
     }
 
     function setColor(role, hsv) {
       applyEdit(role, hsv);
       scheduleRender();
+    }
+
+    function currentSwatches() {
+      if (mode === "sugestao") return ROLES;
+      return C.schemeSwatches(mode);
+    }
+
+    function swatchOf(id) {
+      if (mode === "sugestao") return null;
+      return C.schemeSwatch(mode, id);
+    }
+
+    function nameOf(id) {
+      if (external || mode === "sugestao") {
+        for (var i = 0; i < ROLES.length; i++) {
+          if (ROLES[i].id === id) return ROLES[i].label;
+        }
+      }
+      var swatch = swatchOf(id);
+      return swatch ? swatch.label : id;
+    }
+
+    function buildColors(principal) {
+      var source = C.normalize(principal);
+      if (mode === "sugestao") return C.derive(source);
+      var next = {};
+      C.schemeSwatches(mode).forEach(function (swatch) {
+        next[swatch.id] = C.schemeColor(source, swatch);
+      });
+      return next;
+    }
+
+    function setMode(next) {
+      if (next === mode) return;
+      var known = C.schemeList().some(function (scheme) { return scheme.id === next; });
+      if (!known) return;
+      var principal = colors.principal;
+      mode = next;
+      if (external) {
+        external = null;
+        onLeaveExternal();
+      }
+      selected = "principal";
+      pointerSV = null;
+      colors = buildColors(principal);
+      linkedHost.hidden = mode !== "sugestao";
+      rebuildRoles();
+      writeRules();
+      render();
+      emit();
+    }
+
+    function rebuildRoles() {
+      var list = currentSwatches();
+      var stacked = mode !== "sugestao" && mode !== "mono";
+      var cols = stacked ? list.length / 3 : list.length;
+      rolesEl.innerHTML = "";
+      roleButtons = {};
+      rolesEl.style.setProperty("--cols", String(cols));
+      rolesEl.classList.toggle("is-stacked", stacked);
+      list.forEach(function (role) {
+        var button = document.createElement("button");
+        button.type = "button";
+        button.className = "role-btn";
+        button.dataset.role = role.id;
+        button.setAttribute("role", "radio");
+        button.textContent = role.label;
+        rolesEl.appendChild(button);
+        roleButtons[role.id] = button;
+      });
+    }
+
+    function writeRules() {
+      var lines = SCHEME_RULES[mode] || [];
+      rulesEl.innerHTML = "";
+      lines.forEach(function (line) {
+        var item = document.createElement("li");
+        item.textContent = line;
+        rulesEl.appendChild(item);
+      });
+    }
+
+    function paintSchemes() {
+      C.schemeList().forEach(function (scheme) {
+        var button = schemeButtons[scheme.id];
+        var on = scheme.id === mode;
+        button.classList.toggle("is-selected", on);
+        button.setAttribute("aria-checked", on ? "true" : "false");
+      });
     }
 
     function commitRgb() {
@@ -298,14 +464,15 @@
       rootEl.classList.toggle("is-manual", !auto);
       switchBtn.setAttribute("aria-checked", auto ? "true" : "false");
       switchState.textContent = auto ? "Ligada" : "Desligada";
+      paintSchemes();
       hueNode.textContent = C.formatHue(current.h);
       subNode.textContent = centerSub();
       captionNode.textContent = caption();
       satNode.textContent = "S " + C.formatPercent(current.s);
       briNode.textContent = "B " + C.formatPercent(current.v);
       roleNameNode.textContent = external
-        ? "Paleta do destaque · " + labelOf(viewingRole)
-        : labelOf(selected);
+        ? "Paleta do destaque · " + nameOf(viewingRole)
+        : nameOf(selected);
       hintNode.textContent = hint();
       wheelCanvas.setAttribute("aria-valuenow", String(Math.round(current.h)));
       wheelCanvas.setAttribute("aria-valuetext", "Matiz " + C.formatHue(current.h));
@@ -331,21 +498,36 @@
 
     function centerSub() {
       var role = activeRole();
-      if (!activeAuto()) return labelOf(role).toLowerCase();
-      if (role === "destaque") return "−137,5°";
-      if (role === "claro") return "brilho 81%";
-      if (role === "escuro") return "× 0,382";
-      return "principal";
+      if (!activeAuto()) return nameOf(role).toLowerCase();
+      if (external || mode === "sugestao") {
+        if (role === "destaque") return "−137,5°";
+        if (role === "claro") return "brilho 81%";
+        if (role === "escuro") return "× 0,382";
+        return "principal";
+      }
+      var swatch = swatchOf(role);
+      if (!swatch || swatch.tone === "base" && swatch.offset === 0) return "principal";
+      if (swatch.tone === "claro") return "brilho 81%";
+      if (swatch.tone === "escuro") return "× 0,382";
+      return swatch.offset > 0 ? "+" + swatch.offset + "°" : "−" + Math.abs(swatch.offset) + "°";
     }
 
     function caption() {
       var principal = activeColors().principal;
       var role = activeRole();
       if (!activeAuto()) return "Sem vínculo";
-      if (role === "destaque") return C.formatHue(principal.h) + " − 137,5°";
-      if (role === "claro") return "S " + C.formatPercent(principal.s) + " − 61,8%";
-      if (role === "escuro") return "B " + C.formatPercent(principal.v) + " × 0,382";
-      return "Matiz da cor em edição";
+      if (external || mode === "sugestao") {
+        if (role === "destaque") return C.formatHue(principal.h) + " − 137,5°";
+        if (role === "claro") return "S " + C.formatPercent(principal.s) + " − 61,8%";
+        if (role === "escuro") return "B " + C.formatPercent(principal.v) + " × 0,382";
+        return "Matiz da cor em edição";
+      }
+      var swatch = swatchOf(role);
+      if (!swatch || swatch.tone === "base" && swatch.offset === 0) return "Matiz da cor em edição";
+      if (swatch.tone === "claro") return "S " + C.formatPercent(principal.s) + " − 61,8%";
+      if (swatch.tone === "escuro") return "B " + C.formatPercent(principal.v) + " × 0,382";
+      var sign = swatch.offset > 0 ? " + " : " − ";
+      return C.formatHue(principal.h) + sign + Math.abs(swatch.offset) + "°";
     }
 
     function hint() {
@@ -353,6 +535,7 @@
       var principal = palette.principal;
       var role = activeRole();
       if (!activeAuto()) return "Alteração automática desligada. Mexer nesta cor não muda as outras.";
+      if (!external && mode !== "sugestao") return harmonyHint(role);
       if (role === "principal") return "Esta cor recalcula destaque, claro e escuro.";
       if (role === "destaque") {
         return (
@@ -400,16 +583,18 @@
 
       var shown = activeColors();
       var roleId = activeRole();
-      if (activeAuto()) drawArcDots(ctx, shown.principal.h, shown.destaque.h);
+      var markers = hueMarkers(shown);
+      if (activeAuto() && (external || mode === "sugestao") && shown.destaque) {
+        drawArcDots(ctx, shown.principal.h, shown.destaque.h);
+      }
 
-      ROLES.forEach(function (role) {
-        if (role.id === "claro" || role.id === "escuro") return;
-        if (role.id === roleId) return;
-        if (hueDistance(shown[role.id].h, shown[roleId].h) < 1) return;
-        var ghost = huePoint(shown[role.id].h, mid);
+      markers.forEach(function (marker) {
+        if (marker.id === roleId) return;
+        if (!shown[roleId] || hueDistance(marker.h, shown[roleId].h) < 1) return;
+        var ghost = huePoint(marker.h, mid);
         ctx.beginPath();
         ctx.arc(ghost.x, ghost.y, 4, 0, Math.PI * 2);
-        ctx.fillStyle = role.id === "destaque" ? "#e3b15a" : "#ffffff";
+        ctx.fillStyle = marker.id === "principal" ? "#ffffff" : "#e3b15a";
         ctx.fill();
       });
 
@@ -618,17 +803,43 @@
       });
     }
 
+    function hueMarkers(shown) {
+      if (external || mode === "sugestao") {
+        var marks = [{ id: "principal", h: shown.principal.h }];
+        if (shown.destaque) marks.push({ id: "destaque", h: shown.destaque.h });
+        return marks;
+      }
+      return C.schemeSwatches(mode).filter(function (swatch) {
+        return swatch.tone === "base" && shown[swatch.id];
+      }).map(function (swatch) {
+        return { id: swatch.id, h: shown[swatch.id].h };
+      });
+    }
+
+    function harmonyHint(role) {
+      var swatch = swatchOf(role);
+      if (!swatch || swatch.id === "principal") return "Esta cor recalcula as outras deste padrão.";
+      if (swatch.tone === "base") {
+        var sign = swatch.offset > 0 ? "+" : "−";
+        return "Esta matiz fica a " + sign + Math.abs(swatch.offset) + "° da principal. Saturação e brilho são os da principal.";
+      }
+      if (swatch.tone === "claro") {
+        return "Clara desta matiz: a saturação fica em 38,2% e o brilho em 81%. Se sair dessa linha de brilho, o valor vai para a principal.";
+      }
+      return "Escura desta matiz: o brilho é 38,2% do brilho da principal.";
+    }
+
     function cloneColors() {
-      return {
-        principal: copyHsv(colors.principal),
-        destaque: copyHsv(colors.destaque),
-        claro: copyHsv(colors.claro),
-        escuro: copyHsv(colors.escuro)
-      };
+      var copy = {};
+      Object.keys(colors).forEach(function (key) {
+        copy[key] = copyHsv(colors[key]);
+      });
+      return copy;
     }
 
     return {
       getColors: cloneColors,
+      getMode: function () { return mode; },
       setPrincipal: setPrincipal,
       setColor: setColor,
       linkedHost: function () {
@@ -892,11 +1103,12 @@ function writeClipboardFallback(text) {
 }
 
   function paintRoleButtons(roleButtons, paletteColors, selectedId) {
-    ROLES.forEach(function (role) {
-      var color = paletteColors[role.id];
+    Object.keys(roleButtons).forEach(function (id) {
+      var color = paletteColors[id];
+      if (!color) return;
       var paint = C.hsvToCss(color.h, color.s, color.v);
-      var button = roleButtons[role.id];
-      var on = role.id === selectedId;
+      var button = roleButtons[id];
+      var on = id === selectedId;
       button.classList.toggle("is-selected", on);
       button.setAttribute("aria-checked", on ? "true" : "false");
       button.dataset.hex = C.hsvToHex(color);

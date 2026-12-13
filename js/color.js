@@ -228,6 +228,95 @@
     return formatPlain(clamp01(unit) * 100, 1) + "%";
   }
 
+  var SCHEMES = [
+    { id: "mono", label: "Monocromático", offsets: [0] },
+    { id: "analogas", label: "Análogas", offsets: [-30, 0, 30] },
+    { id: "complementar", label: "Complementar", offsets: [0, 180], names: { 180: "Oposta" } },
+    { id: "dividida", label: "Compl. dividida", offsets: [0, 150, 210], names: { 150: "Oposta −30°", 210: "Oposta +30°" } },
+    { id: "triangulo", label: "Triângulo", offsets: [0, 120, 240] },
+    { id: "retangulo", label: "Retângulo", offsets: [0, 60, 180, 240] },
+    { id: "quadrado", label: "Quadrado", offsets: [0, 90, 180, 270] },
+    { id: "sugestao", label: "Sugestão" }
+  ];
+
+  function schemeList() {
+    return SCHEMES;
+  }
+
+  function schemeSwatchId(offset, tone) {
+    if (offset === 0 && tone === "base") return "principal";
+    if (offset === 0 && tone === "claro") return "claro";
+    if (offset === 0 && tone === "escuro") return "escuro";
+    return "o" + offset + "-" + tone;
+  }
+
+  function schemeLabel(offset, tone, names) {
+    if (offset === 0) {
+      if (tone === "base") return "Principal";
+      if (tone === "claro") return "Clara";
+      return "Escura";
+    }
+    var name = names && names[offset];
+    if (!name) name = (offset > 0 ? "+" : "−") + Math.abs(offset) + "°";
+    if (tone === "base") return name;
+    if (tone === "claro") return name + " clara";
+    return name + " escura";
+  }
+
+  function schemeSwatches(mode) {
+    var scheme = null;
+    for (var i = 0; i < SCHEMES.length; i++) {
+      if (SCHEMES[i].id === mode) scheme = SCHEMES[i];
+    }
+    if (!scheme || !scheme.offsets) return [];
+    if (scheme.swatches) return scheme.swatches;
+    var tones = ["base", "claro", "escuro"];
+    var list = [];
+    scheme.offsets.forEach(function (offset) {
+      tones.forEach(function (tone) {
+        list.push({
+          id: schemeSwatchId(offset, tone),
+          label: schemeLabel(offset, tone, scheme.names),
+          offset: offset,
+          tone: tone
+        });
+      });
+    });
+    scheme.swatches = list;
+    return list;
+  }
+
+  function schemeSwatch(mode, id) {
+    var list = schemeSwatches(mode);
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === id) return list[i];
+    }
+    return null;
+  }
+
+  function schemeColor(principal, swatch) {
+    var p = normalize(principal);
+    var h = mod360(p.h + swatch.offset);
+    if (swatch.tone === "claro") return normalize({ h: h, s: p.s * SAT_FACTOR, v: CLARO_V });
+    if (swatch.tone === "escuro") return normalize({ h: h, s: p.s, v: p.v * ESCURO_V });
+    return normalize({ h: h, s: p.s, v: p.v });
+  }
+
+  function invertScheme(swatch, edited, principal) {
+    var e = normalize(edited);
+    var p = normalize(principal);
+    var h = mod360(e.h - swatch.offset);
+    if (swatch.tone === "base") return normalize({ h: h, s: e.s, v: e.v });
+    if (swatch.tone === "claro") {
+      return normalize({
+        h: h,
+        s: e.s / SAT_FACTOR,
+        v: Math.abs(e.v - CLARO_V) > LOCK_EPS ? e.v : p.v
+      });
+    }
+    return normalize({ h: h, s: e.s, v: e.v / ESCURO_V });
+  }
+
   function sameColor(a, b) {
     if (!a || !b) return false;
     var dh = Math.abs(mod360(a.h) - mod360(b.h));
@@ -255,6 +344,11 @@
     parseColorInput: parseColorInput,
     derive: derive,
     invert: invert,
+    schemeList: schemeList,
+    schemeSwatches: schemeSwatches,
+    schemeSwatch: schemeSwatch,
+    schemeColor: schemeColor,
+    invertScheme: invertScheme,
     formatPlain: formatPlain,
     formatHue: formatHue,
     formatPercent: formatPercent,

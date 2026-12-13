@@ -8,7 +8,7 @@
     label: "Paleta",
     mount: function (panel) {
       panel.innerHTML =
-        '<p class="feature-lead">Escolha a cor principal e gere destaque, claro e escuro. A fileira de baixo repete a conta usando o destaque como principal.</p>' +
+        '<p class="feature-lead">Escolha o padrão da cor principal. Sugestão gera destaque, claro e escuro; os outros padrões espalham matizes no círculo, com a versão clara e a escura.</p>' +
         '<div data-slot="base"></div>';
 
       var base = createPaletteEditor(panel.querySelector('[data-slot="base"]'), {
@@ -47,6 +47,7 @@
       var lock = false;
       base.setOnChange(function (colors) {
         if (lock) return;
+        if (base.getMode() !== "sugestao" || !colors.destaque) return;
         lock = true;
         linked.setPrincipal(colors.destaque);
         lock = false;
